@@ -418,6 +418,7 @@ fun UserRulesScreen(onBack: () -> Unit) {
         enabledGetter = { s.userRulesEnabled }, enabledSetter = { s.userRulesEnabled = it },
         rulesGetter = { s.userRules }, rulesSetter = { s.userRules = it },
         validate = { Filter.isValidUserRule(it) },
+        cacheNote = "Al quitar una regla de aquí, en unos segundos vuelve a resolver (el móvil puede tardar algo más en olvidar el bloqueo).",
         onBack = onBack,
     )
 }
@@ -433,6 +434,8 @@ fun AllowlistScreen(onBack: () -> Unit) {
         rulesGetter = { s.allowlist }, rulesSetter = { s.allowlist = it },
         validate = { dev.dnshield.app.core.BlocklistBuilder.normalize(it) != null },
         normalize = { dev.dnshield.app.core.BlocklistBuilder.normalize(it.removePrefix("https://").removePrefix("http://").substringBefore('/')) ?: it },
+        cacheNote = "Si el dominio ya estaba bloqueado por una lista, el móvil puede tardar unos minutos en volver a intentarlo " +
+            "(hasta el TTL de \"Respuesta TTL bloqueada\" en Opciones de bajo nivel; 5 min por defecto).",
         onBack = onBack,
     )
 }
@@ -448,6 +451,7 @@ private fun RuleListScreen(
     rulesSetter: (List<UserRule>) -> Unit,
     validate: (String) -> Boolean,
     normalize: (String) -> String = { it.trim() },
+    cacheNote: String? = null,
     onBack: () -> Unit,
 ) {
     var enabled by remember { mutableStateOf(enabledGetter()) }
@@ -485,6 +489,7 @@ private fun RuleListScreen(
                 }
             }
         }
+        cacheNote?.let { item { Note(it) } }
         section("02", "Reglas · ${rules.size}")
         if (rules.size > 8) item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) { Field(query, { query = it }, "Buscar") }

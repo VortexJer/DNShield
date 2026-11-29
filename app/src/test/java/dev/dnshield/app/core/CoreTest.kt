@@ -161,6 +161,18 @@ class DnsMessageTest {
         repeat(20_000) { DnsMessage.summarize(ByteArray(rnd.nextInt(0, 120)).also(rnd::nextBytes)) }
     }
 
+    @Test fun sanitizesControlCharactersInAnswerNames() {
+        // Un servidor malicioso no debe poder colar bytes de control (p. ej. una secuencia de
+        // escape de terminal) en un nombre de respuesta: eso se ensena en pantalla y se exporta
+        // como texto plano. "evi\u001b[31m l" -> el ESC (0x1B) debe quedar sustituido, nunca tal cual.
+        val q = DnsMessage.query("x.com", 2, 8)
+        val evilLabel = byteArrayOf(5, 'e'.code.toByte(), 'v'.code.toByte(), 0x1B, 'i'.code.toByte(), 'l'.code.toByte(), 0)
+        val r = response(q, 0, 2 to evilLabel)
+        val data = DnsMessage.answers(r)[0].data
+        assertFalse("se coló un byte de control crudo: ${data.map { it.code }}", data.any { it.code < 0x20 || it.code == 0x7F })
+        assertTrue(data.contains('�'))
+    }
+
     @Test fun parsesUpstreams() {
         assertEquals(UpstreamSpec.Plain("1.1.1.1"), UpstreamSpec.parse("1.1.1.1"))
         assertEquals(UpstreamSpec.Plain("9.9.9.9", 5353), UpstreamSpec.parse("udp://9.9.9.9:5353"))

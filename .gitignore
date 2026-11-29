@@ -7,6 +7,11 @@ local.properties
 .idea/
 captures/
 
+# Clave de publicacion: NUNCA en el repo (ver keystore.properties.example)
+keystore.properties
+*.jks
+*.keystore
+
 # Material de trabajo local (capturas, maquetas, informes de pruebas)
 shots/
 design/

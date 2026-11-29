@@ -7,10 +7,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Para poder pedir (no activar solo) la excepcion de ahorro de bateria al activar la
+         proteccion, con el dialogo propio del sistema: sin esto, el fabricante puede matar el
+         servicio en segundo plano y la proteccion se apaga sola. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-    <!-- Solo para listar las apps con icono en "Apps excluidas" (no pide ver todas las apps). -->
+    <!-- Solo para listar las apps con icono en "Apps excluidas" (no pide ver todas las apps),
+         y para poder comprobar y abrir el "Inicio automatico" de MIUI (Xiaomi) si existe. -->
     <queries>
         <package android:name="com.adguard.vpn" />
+        <package android:name="com.miui.securitycenter" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

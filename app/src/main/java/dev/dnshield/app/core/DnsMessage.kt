@@ -96,7 +96,13 @@ object DnsMessage {
             }
             if (p + 1 + l > len) break
             if (sb.isNotEmpty()) sb.append('.')
-            for (i in p + 1..p + l) sb.append((b[i].toInt() and 0xFF).toChar())
+            // Un servidor malicioso podria meter aqui caracteres de control (p. ej. secuencias de
+            // escape de terminal): esto se ensena en pantalla y se exporta como texto plano, asi
+            // que solo se admite ASCII imprimible; el resto se sustituye por un marcador visible.
+            for (i in p + 1..p + l) {
+                val c = (b[i].toInt() and 0xFF).toChar()
+                sb.append(if (c in ' '..'~') c else '�')
+            }
             p += l + 1
         }
         return sb.toString()

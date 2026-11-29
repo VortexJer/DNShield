@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Clave de publicacion propia, fuera del repo (keystore.properties no se sube: ver .gitignore).
+// Sin ese archivo (p. ej. en un clon nuevo) el release cae a la firma de depuracion para que
+// siga compilando, pero esa APK YA NO podria actualizar una instalacion firmada con la clave real.
+val releaseSigningProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.inputStream().use(::load) }
 }
 
 android {
@@ -16,13 +25,25 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (releaseSigningProps != null) {
+            create("release") {
+                storeFile = file(releaseSigningProps.getProperty("storeFile"))
+                storePassword = releaseSigningProps.getProperty("storePassword")
+                keyAlias = releaseSigningProps.getProperty("keyAlias")
+                keyPassword = releaseSigningProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // APK para instalar a mano (no Play Store): basta la firma de depuracion local.
-            signingConfig = signingConfigs.getByName("debug")
+            // Clave de publicacion propia si esta configurada (keystore.properties); si no, la de
+            // depuracion, solo para que un clon sin esa clave privada siga compilando.
+            signingConfig = if (releaseSigningProps != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 

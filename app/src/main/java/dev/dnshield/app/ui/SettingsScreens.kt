@@ -1,6 +1,9 @@
 package dev.dnshield.app.ui
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +40,18 @@ import java.util.Date
 import java.util.Locale
 
 private val INTERVALS = listOf(6 to "Cada 6 horas", 12 to "Cada 12 horas", 24 to "Cada día", 72 to "Cada 3 días", 168 to "Cada semana", 0 to "Nunca")
+
+/**
+ * Atajo directo al "Inicio automatico" de MIUI para esta app. No existe un permiso estandar de
+ * Android para esto (solo lo pide Xiaomi); lo que SI es estandar, la excepcion de ahorro de
+ * bateria, ya se pide sola al activar la proteccion (ver MainActivity). Null si no es un Xiaomi
+ * o si esa pantalla no existe en esta version de MIUI (para no ofrecer un boton muerto).
+ */
+private fun miuiAutostartIntent(ctx: Context): Intent? {
+    if (!Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) && !Build.MANUFACTURER.equals("Redmi", ignoreCase = true)) return null
+    val intent = Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
+    return intent.takeIf { runCatching { ctx.packageManager.resolveActivity(it, 0) != null }.getOrDefault(false) }
+}
 
 @Composable
 fun SettingsScreen(nav: Nav) {
@@ -77,6 +92,12 @@ fun GeneralScreen(onBack: () -> Unit) {
             }
             NavRow("VPN siempre activa", "Para que Android la mantenga encendida siempre, actívalo para DNShield en los ajustes de VPN") {
                 runCatching { ctx.startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS)) }
+            }
+            miuiAutostartIntent(ctx)?.let { intent ->
+                NavRow(
+                    "Inicio automático (Xiaomi)",
+                    "Para que no haga falta activarlo a mano cada vez que se actualiza o se reinicia el móvil",
+                ) { runCatching { ctx.startActivity(intent) } }
             }
         }
     }

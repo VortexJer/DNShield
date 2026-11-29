@@ -176,18 +176,25 @@ class ShieldVpnService : VpnService() {
             return
         }
         val task = Runnable {
-            val answer = try {
-                Engine.forward(q.dnsPayload(), d.entry)
+            // Todo este bloque, no solo Engine.forward(): un servidor que manda basura (un id de
+            // transaccion corto, un paquete ilegible) no debe poder tumbar el proceso entero.
+            // Una excepcion no capturada aqui mataria la app (hilo del pool, sin manejador propio).
+            val packet = try {
+                val answer = try {
+                    Engine.forward(q.dnsPayload(), d.entry)
+                } catch (_: Throwable) {
+                    null
+                }
+                when {
+                    answer == null -> Packets.servfail(q)
+                    // Cortar una respuesta DNS la dejaria corrupta; si no cabe en el tunel, fallo limpio.
+                    answer.size > MTU - 48 -> Packets.servfail(q)
+                    // La respuesta debe llevar el id de la consulta (DoH lo restaura; aqui lo garantizamos).
+                    Packets.u16(answer, 0) != q.dnsId -> Packets.servfail(q)
+                    else -> Packets.wrap(q, answer, answer.size)
+                }
             } catch (_: Throwable) {
-                null // un servidor que manda basura no debe tumbar la app
-            }
-            val packet = when {
-                answer == null -> Packets.servfail(q)
-                // Cortar una respuesta DNS la dejaria corrupta; si no cabe en el tunel, fallo limpio.
-                answer.size > MTU - 48 -> Packets.servfail(q)
-                // La respuesta debe llevar el id de la consulta (DoH lo restaura; aqui lo garantizamos).
-                Packets.u16(answer, 0) != q.dnsId -> Packets.servfail(q)
-                else -> Packets.wrap(q, answer, answer.size)
+                Packets.servfail(q)
             }
             write(out, packet)
         }

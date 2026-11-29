@@ -286,6 +286,9 @@ object ListStore {
     }
 
     private fun download(url: String, dest: File) {
+        // Siempre https, tambien para las listas del catalogo (no solo las anadidas a mano):
+        // por http alguien en la misma red podria cambiar la lista por el camino.
+        if (!url.startsWith("https://", ignoreCase = true)) error("la URL debe empezar por https://")
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 15_000
         conn.readTimeout = 30_000

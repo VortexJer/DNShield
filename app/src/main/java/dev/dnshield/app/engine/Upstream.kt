@@ -16,11 +16,11 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.security.SecureRandom
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
-import kotlin.random.Random
 
 /** Un servidor DNS de salida. exchange() recibe y devuelve mensajes DNS sin IP/UDP. */
 interface Transport {
@@ -40,7 +40,9 @@ class HostResolver(private val bootstrap: List<String>) {
         if (bootstrap.isEmpty()) return InetAddress.getAllByName(host).toList()
         for (server in bootstrap) {
             runCatching {
-                val resp = UdpTransport(server, 53).exchange(DnsMessage.query(host, Packets.TYPE_A, Random.nextInt(0, 65536)))
+                // Id impredecible: no es DNSSEC, pero el TLS que viene detras exige el certificado
+                // del host real, asi que una respuesta falsificada aqui como mucho provoca un fallo.
+                val resp = UdpTransport(server, 53).exchange(DnsMessage.query(host, Packets.TYPE_A, randomId()))
                 val ips = DnsMessage.answers(resp).filter { it.type == Packets.TYPE_A && it.raw != null }
                     .map { InetAddress.getByAddress(host, it.raw) }
                 if (ips.isNotEmpty()) return ips
@@ -50,7 +52,9 @@ class HostResolver(private val bootstrap: List<String>) {
     }
 
     companion object {
+        private val secureRandom = SecureRandom()
         fun isLiteral(h: String) = ':' in h || h.matches(Regex("""\d{1,3}(\.\d{1,3}){3}"""))
+        private fun randomId() = secureRandom.nextInt(65536)
     }
 }
 
@@ -276,6 +280,8 @@ class DotTransport(private val host: String, private val port: Int, resolver: Ho
         val input = DataInputStream(c.input)
         val resp = ByteArray(input.readUnsignedShort())
         input.readFully(resp)
+        // Un servidor DoT que manda basura no debe tumbar la app (igual que ya hace DohTransport).
+        if (resp.size < 12) throw IOException("respuesta corta")
         resp
     }
 

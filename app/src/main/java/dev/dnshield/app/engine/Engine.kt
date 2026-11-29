@@ -12,6 +12,17 @@ import okhttp3.OkHttpClient
 import java.net.InetAddress
 import java.util.ArrayDeque
 
+/**
+ * TTL de una respuesta de bloqueo. Una regla propia (BLOCKED_USER) se toca y se destoca a menudo
+ * mientras se prueba: si se quita, que Android deje de recordar el "bloqueado" en segundos, no en
+ * los minutos del TTL general (pensado para las listas grandes, que casi nunca cambian).
+ * Funcion pura (sin Android) para poder probarla sin arrancar el motor entero.
+ */
+fun blockTtlFor(result: Filter.Result, configuredTtl: Int, userRuleCap: Int = USER_RULE_TTL_CAP): Int =
+    if (result == Filter.Result.BLOCKED_USER) minOf(configuredTtl, userRuleCap) else configuredTtl
+
+private const val USER_RULE_TTL_CAP = 15
+
 /** Una linea de "Actividad reciente". La respuesta se rellena cuando contesta el servidor. */
 class LogEntry(val time: Long, val domain: String, val qtype: Int, val result: Filter.Result) {
     @Volatile var answer: String = ""
@@ -145,7 +156,10 @@ object Engine {
         val entry = LogEntry(now, q.name, q.qtype, result)
         var response: ByteArray? = null
         if (entry.blocked) {
-            response = Packets.blockedResponse(q, blockOptions)
+            val ttl = blockTtlFor(result, blockOptions.ttl)
+            val effectiveOptions = if (ttl == blockOptions.ttl) blockOptions
+                else Packets.BlockOptions(blockOptions.mode, ttl, blockOptions.customV4, blockOptions.customV6)
+            response = Packets.blockedResponse(q, effectiveOptions)
             entry.answer = when (blockOptions.mode) {
                 Packets.BlockMode.NXDOMAIN -> "NXDOMAIN (bloqueado)"
                 Packets.BlockMode.REFUSED -> "REFUSED (bloqueado)"
