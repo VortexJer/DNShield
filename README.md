@@ -12,9 +12,13 @@
 
 > **In English:** an ad and tracker blocker for the whole Android phone, working at DNS level through a local VPN. Free, no root, no account. The app is in Spanish.
 
+<p align="center"><img src="docs/demo.webp" alt="Las consultas de un móvil llegan a DNShield: las normales pasan y las de anuncios caen"></p>
+<p align="center"><sub>Dominios reales pasados por la lista que trae la app, con 189.780 dominios bloqueados.</sub></p>
+
 Cada vez que una app quiere cargar un anuncio, primero pregunta dónde está. DNShield responde a esas preguntas dentro de tu móvil y no contesta a las que llevan a anuncios o rastreadores. El resto del tráfico va directo, así que apenas gasta batería.
 
-<p align="center"><img src="docs/pantallas.jpg" alt="Las cuatro pantallas: Inicio, Protección, Actividad y Ajustes"></p>
+<p align="center"><img src="docs/pantallas.webp" alt="Tres pantallas: el interruptor de Inicio, la Actividad con 242 bloqueos de 976 peticiones, y Protección"></p>
+<p align="center"><sub>En estas capturas, una de cada cuatro peticiones del móvil era para anuncios o rastreo.</sub></p>
 
 ## Instalar
 
@@ -26,11 +30,19 @@ Android 8 o posterior.
 
 Es una VPN local: sirve para ver las consultas DNS dentro del teléfono y no lleva tu navegación a ningún servidor nuestro.
 
-**Si algo se cuela, mira estos tres ajustes:**
+## Si algo falla
+
+**Se cuelan anuncios.** Mira estos tres ajustes:
 
 - **DNS privado** (Ajustes de Android → Red): en *Automático* o *Desactivado*. Con un servidor puesto, Android se salta el filtro.
 - **Chrome** → Privacidad y seguridad → Usar DNS seguro: *desactivado*.
 - **VPN siempre activa** (desde los ajustes de DNShield): actívala para que Android no la cierre.
+
+**Una app o una web no carga.** En **Actividad**, busca el dominio bloqueado y permítelo con un toque. Si tienes prisa, pausa la protección o deja fuera esa app.
+
+**Acabas de permitir algo y sigue sin cargar.** Android recuerda la respuesta unos minutos. Espera un poco o cierra y abre la app.
+
+**Se apaga sola.** El ahorro de batería de algunos móviles cierra las VPN. Activa **VPN siempre activa** y quita a DNShield la restricción de batería.
 
 ## Qué puede hacer
 
@@ -50,6 +62,10 @@ También se ha probado contra respuestas DNS falsas, paquetes corruptos y certif
 
 - **Quitar los anuncios de la app de YouTube.** Vienen del mismo sitio que los vídeos.
 - **Convivir con otra VPN.** Android solo permite una a la vez.
+
+## Privacidad
+
+No hay cuenta, ni servidor nuestro, ni estadísticas de uso. La lista de dominios que ves en Actividad se queda en el teléfono. Las consultas permitidas van al servidor DNS que tú elijas.
 
 ## Desarrollo
 
